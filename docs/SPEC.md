@@ -71,7 +71,7 @@ claude.ai (opzionale) ─────┘   filtro IP    TLS, filtro IP,         
 
 | Componente | Scelta | Nota |
 |---|---|---|
-| Java | 25 LTS | |
+| Java | 21 LTS | |
 | Build | Maven con wrapper | versioni bloccate |
 | Framework | Spring Boot 4.2.x, Spring AI 2.1.x | 4.2.1 e 2.1.1 su Maven Central al 29/12/2026 **[verificare]** |
 | MCP | `spring-ai-starter-mcp-server-webmvc` | WebMVC, API sincrone |
@@ -312,6 +312,7 @@ claude mcp login garmin
 | **4. Tool** | Altri tool, DTO, rimozione GPS | Lista dei tool verificata all'avvio |
 | **5. Deploy** | Compose, proxy, TLS, firewall, backup, CI | Installazione riproducibile da `docs/deploy.md` |
 | **6. Revisione** | Modello delle minacce (STRIDE), `/security-review`, prove da un IP non ammesso | Nessun problema alto aperto; rischi residui elencati |
+| **7. Analisi UI** | In una sessione di analisi dedicata, definisci con me scopo, utenti, funzioni e limiti di una piccola interfaccia utente. La UI rispetta gli invarianti della sezione 3 (stessa allowlist IP, stesso login OAuth, sola lettura). Nessun codice della UI prima della mia approvazione | `docs/ui-analysis.md` approvato da me; la realizzazione segue come fase separata |
 
 Consegne finali: codice, `README.md`, `docs/deploy.md`, `docs/threat-model.md`, `docs/decisions.md`, `docs/audit-queries.sql` e `docs/runbook.md` (rotazione della chiave Garmin, revoca di un accesso, cambio di IP, ripristino, cosa fare in caso di compromissione).
 
