@@ -1,6 +1,6 @@
 # Prompt per Claude Code: server MCP Garmin in Java, sola lettura
 
-> **Come usarlo.** Compila la tabella "Parametri", salva questo file come `docs/SPEC.md` in un repository Git vuoto e privato, avvia Claude Code in quella cartella e scrivi:
+> **Come usarlo.** Salva questo file come `docs/SPEC.md` nel repository pubblico del progetto (open source, licenza Apache 2.0). Non compilare qui la tabella "Parametri": i valori reali vanno nella configurazione esterna (sezione 10). Avvia Claude Code in quella cartella e scrivi:
 > `Leggi docs/SPEC.md ed esegui solo la Fase 0. Poi fermati.`
 > Non scrivere mai in questo file, né in chat, la chiave Garmin o altre password.
 
@@ -17,7 +17,7 @@
 | `SERVER_OS` | `Linux con Docker Compose` | Correggi se diverso |
 | `AUDIT_RETENTION_MONTHS` | `12` | Conservazione del log degli accessi |
 
-Se un parametro ha ancora il valore di esempio, chiedimelo prima della Fase 5. Fino ad allora usa i valori di esempio.
+Questa tabella contiene solo valori di esempio, perché il repository è pubblico. I valori reali vivono nella configurazione esterna (sezione 10), mai nel repository. Se un parametro ha ancora il valore di esempio, chiedimelo prima della Fase 5. Fino ad allora usa i valori di esempio.
 
 ---
 
@@ -34,7 +34,7 @@ Il server ha **un solo utente: io**. I dati sono dati sanitari personali. Quando
 1. Procedi per fasi (sezione 13). Alla fine di ogni fase esegui i test, riassumi risultati e decisioni, poi **fermati e aspetta il mio via**.
 2. Le informazioni marcate **[verificare]** possono essere cambiate. Controllale sulla documentazione ufficiale prima di usarle. Se la realtà contraddice questa specifica, dimmelo e proponi un'alternativa: non aggirare il problema in silenzio.
 3. Non indebolire mai un controllo di sicurezza per far passare un test o far funzionare un client.
-4. Non chiedermi segreti in chat e non leggere i file in `secrets/`. Dimmi quale file creare e con quali permessi.
+4. Non chiedermi segreti in chat e non leggere i file della configurazione esterna (sezione 10). Dimmi quale file creare, dove e con quali permessi.
 5. Non inventare endpoint o campi Garmin. Se un campo non è documentato né osservato, segnalalo.
 6. Non fare deploy, non aprire porte e non modificare firewall o DNS: prepara i file e le istruzioni, li applico io.
 7. Crea un `CLAUDE.md` breve con comandi di build e test e con gli invarianti della sezione 3.
@@ -51,6 +51,7 @@ Ognuno deve avere almeno un test automatico che fallisce se viene violato.
 - **INV-5** Nessun tool viene eseguito se il suo evento di audit non è stato scritto prima (fail-closed).
 - **INV-6** Segreti, token e valori sanitari non compaiono mai in log, audit, errori, immagini Docker o repository.
 - **INV-7** Il token ricevuto dal client MCP non viene mai inoltrato a Garmin, e il token Garmin non viene mai restituito al client.
+- **INV-8** Segreti e configurazioni sensibili non stanno mai nella cartella del progetto, nemmeno in file ignorati da Git: vivono nella configurazione esterna (sezione 10).
 
 ## 4. Architettura
 
@@ -132,7 +133,7 @@ Requisiti del filtro applicativo:
 - Supporta IPv4 e IPv6 in notazione CIDR, compresi gli indirizzi IPv4-mapped (`::ffff:a.b.c.d`), da normalizzare prima del confronto.
 - Accetta solo indirizzi letterali, senza risoluzione DNS.
 - Ricava l'IP reale da `X-Forwarded-For` **solo** se la connessione arriva dall'IP del proxy fidato. Il proxy deve sovrascrivere l'header, non accodarlo. In ogni altro caso usa l'indirizzo del socket.
-- Legge le regole da un file YAML montato in sola lettura:
+- Legge le regole da un file YAML della configurazione esterna (sezione 10), montato in sola lettura:
 
   ```yaml
   rules:
@@ -258,7 +259,8 @@ Regole comuni:
 - Container: utente non root, filesystem in sola lettura, `cap_drop: ALL`, `no-new-privileges`, limiti di memoria e CPU, immagini fissate per digest.
 - Uscita di rete dell'app limitata a Garmin e Keycloak, con un proxy di uscita o regole equivalenti.
 - Actuator: solo `health` senza dettagli, su una porta interna.
-- Segreti come file montati, `chmod 600`, mai in variabili d'ambiente o in `docker-compose.yml`. `.gitignore` e scansione dei segreti (gitleaks) prima del primo commit.
+- **Configurazione esterna.** Segreti e configurazioni sensibili (valori reali dei parametri, allowlist CIDR, chiavi, certificati, configurazione del realm con dati reali) vivono fuori dalla cartella del progetto, in una cartella sul server indicata da un solo percorso configurabile (per esempio `~/.config/garmin-mcp/`, cartella `700`, file `600`). I container la montano in sola lettura. Il repository contiene solo modelli con valori di esempio e la documentazione per creare la cartella.
+- Segreti come file montati, mai in variabili d'ambiente o in `docker-compose.yml`. `.gitignore` e scansione dei segreti (gitleaks) prima del primo commit, come rete di sicurezza.
 - CI: test, scansione delle dipendenze e dell'immagine, SBOM CycloneDX. Una vulnerabilità alta o critica con correzione disponibile blocca la build.
 - Backup cifrato di PostgreSQL e della configurazione di Keycloak, con prova di ripristino documentata.
 
