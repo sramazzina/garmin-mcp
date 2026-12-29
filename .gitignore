@@ -1,0 +1,15 @@
+# Secrets: mounted files only, never committed (docs/SPEC.md, section on secrets)
+secrets/
+.env
+.env.*
+
+# Serena: local overrides and cache
+.serena/project.local.yml
+.serena/cache/
+
+# Java build output and IDE files
+target/
+build/
+.gradle/
+.idea/
+*.iml
