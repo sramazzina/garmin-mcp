@@ -1,9 +1,5 @@
 # Prompt per Claude Code: server MCP Garmin in Java, sola lettura
 
-> **Come usarlo.** Salva questo file come `docs/SPEC.md` nel repository pubblico del progetto (open source, licenza Apache 2.0). Non compilare qui la tabella "Parametri": i valori reali vanno nella configurazione esterna (sezione 10). Avvia Claude Code in quella cartella e scrivi:
-> `Leggi docs/SPEC.md ed esegui solo la Fase 0. Poi fermati.`
-> Non scrivere mai in questo file, né in chat, la chiave Garmin o altre password.
-
 ## Parametri
 
 | Parametro | Valore | Note |
@@ -25,7 +21,9 @@ Questa tabella contiene solo valori di esempio, perché il repository è pubblic
 
 Sei un ingegnere software senior esperto di Java, Spring Security e OAuth. Costruisci un server MCP remoto che permetta a Claude di leggere i miei dati Garmin Connect (allenamenti, sonno, HRV, carico) per analizzare la mia corsa.
 
-Il server ha **un solo utente: io**. I dati sono dati sanitari personali. Quando sicurezza e comodità sono in conflitto, vince la sicurezza.
+È prevista anche una piccola interfaccia grafica, che serve tra l'altro a configurare il sistema. Va analizzata con me nella Fase 7 (sezione 13) prima di qualunque sviluppo.
+
+Il server al momento ha **un solo utente: io**. I dati sono dati sanitari personali. Quando sicurezza e comodità sono in conflitto, vince la sicurezza.
 
 **Priorità, in ordine:** 1) sicurezza degli accessi, 2) tracciabilità, 3) correttezza dei dati, 4) semplicità, 5) prestazioni.
 
@@ -39,6 +37,7 @@ Il server ha **un solo utente: io**. I dati sono dati sanitari personali. Quando
 6. Non fare deploy, non aprire porte e non modificare firewall o DNS: prepara i file e le istruzioni, li applico io.
 7. Crea un `CLAUDE.md` breve con comandi di build e test e con gli invarianti della sezione 3.
 8. Codice, commit e nomi in inglese. Documentazione per me in italiano.
+9. Non salvare mai in modo persistente (PostgreSQL, file o altro) i dati Garmin dell'utente per cui si fanno le richieste. I dati sono solo in transito: è ammessa la cache in memoria della sezione 8, per 48 ore al massimo. In PostgreSQL l'applicazione memorizza solo il log degli accessi (sezione 7); Keycloak usa il proprio database separato per account e sessioni.
 
 ## 3. Invarianti di sicurezza
 
@@ -314,7 +313,7 @@ claude mcp login garmin
 | **6. Revisione** | Modello delle minacce (STRIDE), `/security-review`, prove da un IP non ammesso | Nessun problema alto aperto; rischi residui elencati |
 | **7. Analisi UI** | In una sessione di analisi dedicata, definisci con me scopo, utenti, funzioni e limiti di una piccola interfaccia utente. La UI non è in sola lettura: in alcuni casi serve a configurare il sistema, per esempio l'allowlist IP. Questo contrasta con la sezione 6 ("Nessuna API o tool può modificare le regole") e con il montaggio in sola lettura della configurazione esterna (sezione 10): l'analisi propone come gestirlo (per esempio accesso alle funzioni di configurazione solo da `ADMIN_CIDRS` e con un ruolo amministratore, audit di ogni modifica, validazione con ritorno all'ultima versione valida) e quali parti delle sezioni 6 e 10 vanno aggiornate. La UI resta dietro la stessa allowlist IP e lo stesso login OAuth, e rispetta gli altri invarianti della sezione 3. Nessun codice della UI prima della mia approvazione | `docs/ui-analysis.md` approvato da me; la realizzazione segue come fase separata |
 
-Consegne finali: codice, `README.md`, `docs/deploy.md`, `docs/threat-model.md`, `docs/decisions.md`, `docs/audit-queries.sql` e `docs/runbook.md` (rotazione della chiave Garmin, revoca di un accesso, cambio di IP, ripristino, cosa fare in caso di compromissione).
+Consegne finali: codice, `README.md`, `docs/deploy.md`, `docs/threat-model.md`, `docs/decisions.md`, `docs/audit-queries.sql`, `docs/ui-analysis.md` (Fase 7) e `docs/runbook.md` (rotazione della chiave Garmin, revoca di un accesso, cambio di IP, ripristino, cosa fare in caso di compromissione).
 
 ## 14. Prima risposta che mi aspetto
 
