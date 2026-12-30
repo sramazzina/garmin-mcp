@@ -4,13 +4,19 @@ import java.time.Duration;
 import java.util.List;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.boot.actuate.endpoint.web.WebServerNamespace;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -30,10 +36,12 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.context.support.WebApplicationContextUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
-/** OAuth2 resource server (docs/SPEC.md, section 5). The IP filter runs before these chains. */
+/** OAuth2 resource server (docs/SPEC.md, section 5). On the main port the IP filter runs before these chains. */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ResourceServerProperties.class)
 class SecurityConfig {
@@ -53,11 +61,52 @@ class SecurityConfig {
     @Order(1)
     SecurityFilterChain otherMetadataPathsChain(HttpSecurity http, ResourceServerProperties properties) {
         String metadataPath = METADATA_PREFIX + properties.resource().getRawPath();
+        return denyAll(http, new AndRequestMatcher(
+                // Same path matching as the metadata filter, so an encoded path cannot slip past
+                PathPatternRequestMatcher.pathPattern(METADATA_PREFIX + "/**"),
+                new NegatedRequestMatcher(PathPatternRequestMatcher.pathPattern(metadataPath))));
+    }
+
+    /**
+     * Health on the management port is anonymous and read-only. No IP filter runs there, so the port
+     * stays on loopback (docs/decisions.md, D5). The matcher matches nothing on the main port, unless
+     * the two ports are equal.
+     */
+    @Bean
+    @Order(2)
+    SecurityFilterChain healthChain(HttpSecurity http) {
         return http
-                .securityMatcher(new AndRequestMatcher(
-                        // Same path matching as the metadata filter, so an encoded path cannot slip past
-                        PathPatternRequestMatcher.pathPattern(METADATA_PREFIX + "/**"),
-                        new NegatedRequestMatcher(PathPatternRequestMatcher.pathPattern(metadataPath))))
+                .securityMatcher(EndpointRequest.to(HealthEndpoint.class))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable())
+                .logout(logout -> logout.disable())
+                .requestCache(cache -> cache.disable())
+                .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
+                        .anyRequest().denyAll())
+                .build();
+    }
+
+    /**
+     * Everything else on the management port is denied here, so that no filter of the main chain runs
+     * there: its metadata filter would answer without a token.
+     */
+    @Bean
+    @Order(3)
+    SecurityFilterChain otherManagementRequestsChain(HttpSecurity http) {
+        return denyAll(http, request -> !isMainServer(request));
+    }
+
+    /** False when in doubt, which denies the request. */
+    private static boolean isMainServer(HttpServletRequest request) {
+        var context = WebApplicationContextUtils.getWebApplicationContext(request.getServletContext());
+        return context instanceof WebServerApplicationContext
+                && !WebServerApplicationContext.hasServerNamespace(context, WebServerNamespace.MANAGEMENT.getValue());
+    }
+
+    private static SecurityFilterChain denyAll(HttpSecurity http, RequestMatcher matcher) {
+        return http
+                .securityMatcher(matcher)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable())
                 .logout(logout -> logout.disable())
@@ -70,7 +119,7 @@ class SecurityConfig {
     }
 
     @Bean
-    @Order(2)
+    @Order(4)
     SecurityFilterChain mainChain(HttpSecurity http, ResourceServerProperties properties) {
         String metadataUrl = UriComponentsBuilder.fromUri(properties.resource())
                 .replacePath(METADATA_PREFIX + properties.resource().getRawPath())

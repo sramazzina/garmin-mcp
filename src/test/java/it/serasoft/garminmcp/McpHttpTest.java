@@ -120,6 +120,44 @@ class McpHttpTest {
         assertThat(body.path("error").path("code").asInt()).isEqualTo(-32020);
     }
 
+    @Test
+    void foreignOriginIsRejected() throws Exception {
+        HttpResponse<String> response = send(request("{}").header("Origin", "https://evil.example"));
+
+        assertThat(response.statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void unknownMethodIsNotFound() throws Exception {
+        HttpResponse<String> response = call("unknown/method", null, "{" + META + "}");
+
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(json.readTree(response.body()).path("error").path("code").asInt()).isEqualTo(-32601);
+    }
+
+    @Test
+    void getIsNotAllowed() throws Exception {
+        assertThat(send(request("").GET()).statusCode()).isEqualTo(405);
+    }
+
+    /** docs/SPEC.md, section 10: at most 1 MB, and no body is looked at before authentication. */
+    @Test
+    void oversizedBodyIsRejected() throws Exception {
+        // Below the 2 MiB that Tomcat still reads after a refusal, so the answer reaches the client
+        String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{\"padding\":\""
+                + "x".repeat(2_000_000) + "\"," + META + "}}";
+        HttpRequest.Builder authenticated = request(body)
+                .header("MCP-Protocol-Version", REVISION)
+                .header("Mcp-Method", "tools/list");
+
+        assertThat(send(authenticated).statusCode()).isEqualTo(413);
+
+        var anonymous = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/mcp"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+        assertThat(send(anonymous).statusCode()).isEqualTo(401);
+    }
+
     private HttpResponse<String> call(String method, String name, String params) throws Exception {
         HttpRequest.Builder builder = request(
                 "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"" + method + "\",\"params\":" + params + "}")
