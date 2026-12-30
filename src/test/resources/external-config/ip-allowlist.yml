@@ -1,0 +1,4 @@
+# 127.0.0.2 is deliberately absent: tests use it as the disallowed IP
+rules:
+  - cidr: 127.0.0.1/32
+    label: test-client
