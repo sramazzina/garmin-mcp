@@ -13,3 +13,8 @@ build/
 .gradle/
 .idea/
 *.iml
+
+# The templates of the secret files hold placeholders only
+!deploy/config-template/secrets/
+deploy/config-template/secrets/*
+!deploy/config-template/secrets/*.example

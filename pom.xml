@@ -63,6 +63,17 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Real Keycloak for the integration tests only (*IT, run by Failsafe); needs Docker -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -77,6 +88,16 @@
                 <configuration>
                     <systemPropertyVariables>
                         <!-- Test configuration only: tests must never read the owner's real files -->
+                        <GARMIN_MCP_CONFIG_DIR>${project.build.testOutputDirectory}/external-config</GARMIN_MCP_CONFIG_DIR>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- Same as Surefire: never the owner's real files -->
                         <GARMIN_MCP_CONFIG_DIR>${project.build.testOutputDirectory}/external-config</GARMIN_MCP_CONFIG_DIR>
                     </systemPropertyVariables>
                 </configuration>
