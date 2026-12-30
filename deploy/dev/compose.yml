@@ -1,0 +1,68 @@
+# LOCAL DEVELOPMENT ONLY: plain HTTP on loopback. Never use on a server.
+# Needs GARMIN_MCP_CONFIG_DIR with secrets/postgres_password and secrets/keycloak.conf
+# (templates in deploy/config-template/secrets/).
+name: ${COMPOSE_PROJECT_NAME:-garmin-mcp-dev}
+
+services:
+  postgres:
+    image: postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - keycloak-db:/var/lib/postgresql   # PostgreSQL 18: not /var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "keycloak", "-d", "keycloak"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    command:
+      - --config-file=/run/secrets/keycloak.conf   # database and admin passwords, never env vars
+      - start
+      - --import-realm
+      - --db=postgres
+      - --db-url=jdbc:postgresql://postgres:5432/keycloak
+      - --db-username=keycloak
+      - --http-enabled=true
+      - --hostname=http://localhost:${KC_PUBLIC_PORT:-18080}
+      - --hostname-backchannel-dynamic=true
+      - --health-enabled=true
+      - --cache=local
+    environment:
+      # The "aud" of the access tokens: the same value as app.security.resource
+      GARMIN_MCP_RESOURCE_URL: ${GARMIN_MCP_RESOURCE_URL:-https://mcp.example.com/mcp}
+    secrets: [keycloak.conf]
+    volumes:
+      - ../keycloak/realm:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:${KC_PUBLIC_PORT:-18080}:8080"
+    networks: [data, edge]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The management port stays inside the container
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3; grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+secrets:
+  postgres_password:
+    file: ${GARMIN_MCP_CONFIG_DIR:?set the external configuration directory}/secrets/postgres_password
+  keycloak.conf:
+    file: ${GARMIN_MCP_CONFIG_DIR:?set the external configuration directory}/secrets/keycloak.conf
+
+networks:
+  data:
+    internal: true
+  edge:
+
+volumes:
+  keycloak-db:

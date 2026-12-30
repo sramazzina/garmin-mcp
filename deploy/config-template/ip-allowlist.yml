@@ -1,0 +1,11 @@
+# Template: copy to $GARMIN_MCP_CONFIG_DIR/ip-allowlist.yml and replace the documentation addresses.
+# Everything not listed here is denied. The running application reloads the file when it changes.
+# Recommended: replace the file atomically (write a new file, then mv it over this one).
+rules:
+  - cidr: 203.0.113.10/32
+    label: home
+    expires: null          # optional ISO date, last day of validity (Europe/Rome)
+  - cidr: 2001:db8:1234::/48
+    label: home-ipv6
+  - cidr: 10.8.0.0/24
+    label: vpn
