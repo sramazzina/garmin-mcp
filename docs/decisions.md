@@ -41,6 +41,10 @@ Le porte 8080 e 8090 sono già occupate sulla macchina di sviluppo.
 
 Per default Spring AI dichiara anche `completions`, `prompts`, `resources` e le notifiche di modifica. Con le notifiche attive Claude Code apre un canale permanente `subscriptions/listen`. L'elenco dei tool è fisso, quindi queste funzioni sono disattivate.
 
+### D5. Health check su una porta interna separata
+
+INV-2 e INV-3 valgono senza eccezioni per la porta applicativa. L'health check di Docker usa una seconda porta, interna e mai pubblicata, che espone solo `health` senza dettagli e non dà accesso a `/mcp`, ai tool o ai dati. Decisione dell'utente del 30/12/2026, da realizzare e provare nella Fase 1.
+
 ### Comportamento osservato
 
 | Richiesta | Risposta |
@@ -74,4 +78,3 @@ Per default Spring AI dichiara anche `completions`, `prompts`, `resources` e le 
 - Fase 1: aggiungere i test automatici per `Origin` estraneo, metodo sconosciuto e `GET /mcp`, finora provati solo a mano; aggiungere il checksum della distribuzione al Maven wrapper.
 - Leggere i "Supplemental Terms for Personal API Access" di Garmin prima della Fase 3: si accettano quando si crea la chiave e il loro testo non è stato trovato.
 - Confermare il limite di 31 giorni prima della Fase 4.
-- Chiarire se gli invarianti INV-2 e INV-3 valgono solo per la porta applicativa: l'health check di Docker userebbe una porta interna separata.
