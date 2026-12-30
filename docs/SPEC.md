@@ -83,10 +83,11 @@ Usa il supporto nativo di Spring Security per i metadati RFC 9728. Il modulo `or
 
 ### Versione del protocollo MCP
 
-- Usa `spring.ai.mcp.server.protocol=STATELESS`, con endpoint unico `/mcp`. Non usare `SSE`, che è deprecato.
-- Motivo: `MODERN` serve la revisione 2026-07-28, ma la sua documentazione non descrive la compatibilità con i client che usano ancora `initialize`. Claude Code supporta entrambe; per i connettori claude.ai il supporto completo non è confermato.
-- Nella Fase 0 prova un server minimo con la versione reale di Claude Code. Un metodo sconosciuto, come `server/discover`, deve ricevere l'errore JSON-RPC standard `-32601` con messaggio `Method not found` e lo stesso `id` della richiesta, così il client ripiega su `initialize`.
-- Isola la scelta nella configurazione, per passare a `MODERN` in futuro.
+- Usa `spring.ai.mcp.server.protocol=MODERN` (revisione MCP 2026-07-28), con endpoint unico `/mcp`. Non usare `SSE`, che è deprecato.
+- **Client supportati:** solo quelli che parlano la revisione 2026-07-28. Per Claude Code serve la versione 2.1.323 o successiva. I client che usano ancora `initialize` non sono supportati: scrivilo nel `README.md`.
+- Il supporto completo di claude.ai a questa revisione non è confermato **[verificare]**: controllalo prima di impostare `ENABLE_ANTHROPIC_CLOUD=true`.
+- Nella Fase 0 prova un server minimo con la versione reale di Claude Code: `server/discover`, elenco dei tool e chiamata di un tool. Registra anche che cosa riceve un client che invia `initialize`: deve essere un errore, mai una sessione.
+- Isola la scelta nella configurazione.
 
 ## 5. Autenticazione e autorizzazione
 
@@ -304,7 +305,7 @@ claude mcp login garmin
 
 | Fase | Contenuto | Criterio di uscita |
 |---|---|---|
-| **0. Verifica** | Controlla i punti **[verificare]**, crea un server minimo `STATELESS` con un tool fittizio in locale e collegalo a Claude Code | `docs/decisions.md` con versioni ed esiti; elenco delle differenze da questa specifica |
+| **0. Verifica** | Controlla i punti **[verificare]**, crea un server minimo `MODERN` con un tool fittizio in locale e collegalo a Claude Code | `docs/decisions.md` con versioni ed esiti; elenco delle differenze da questa specifica |
 | **1. Accesso** | Filtro IP, resource server, Keycloak in locale | Matrice di accesso tutta verde |
 | **2. Audit** | Schema, ruoli, fail-closed, aggregazione, conservazione | Test di audit verdi |
 | **3. Garmin** | Token, client `GET`, `list_activities` e `get_activity` | Test con WireMock verdi, poi prova reale fatta da me |
