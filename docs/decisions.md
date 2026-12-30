@@ -85,7 +85,7 @@ INV-2 e INV-3 valgono senza eccezioni per la porta applicativa. L'health check d
 
 Il server ha il filtro IP, il resource server OAuth2 e un Keycloak locale con MFA obbligatoria.
 
-- **Criterio di uscita:** la matrice di accesso automatica è tutta verde. `./mvnw verify` esegue 167 test unitari e HTTP e 17 test di integrazione con un Keycloak reale.
+- **Criterio di uscita:** la matrice di accesso automatica è tutta verde. `./mvnw verify` esegue 176 test unitari e HTTP e 17 test di integrazione con un Keycloak reale.
 - **Verifica della guida (`docs/dev-setup.md`):** eseguita con una configurazione usa e getta. Claude Code 2.1.358, con una configurazione temporanea, ha completato il login con TOTP e risulta collegato. MCP Inspector 2.21.0 ha completato il login e ha letto l'elenco dei tool.
 - **Da fare:** il login manuale dell'utente, con Claude Code e la sua passkey, non è ancora stato fatto.
 - **Non provato:**
@@ -141,6 +141,16 @@ L'amministratore di bootstrap del realm `master` ha solo la password e può reim
 ### D14. Impostazioni vietate nella configurazione esterna
 
 Il file esterno non deve impostare `server.address`, `server.tomcat.remoteip.*`, `server.forward-headers-strategy` o `management.server.*`: esporrebbero il server o la porta di health, o indebolirebbero il filtro IP. L'applicazione non lo controlla. In sviluppo `app.ip-filter.trusted-proxies` resta non impostata: con `127.0.0.1` un client locale potrebbe falsificare `X-Forwarded-For`.
+
+### D15. Tomcat non registra il testo delle richieste che rifiuta
+
+- **Decisione:** nell'`application.properties` del progetto i logger `org.apache.coyote.http11.Http11Processor` e `org.apache.tomcat.util.http.parser.Cookie` sono a livello `warn`.
+- **Motivo:** Tomcat analizza la richiesta prima di ogni filtro. A livello `INFO` scrive il testo che non riesce a leggere (riga di richiesta, header `Authorization`, `Host`, cookie), quindi anche un token, pure da un IP non ammesso (INV-6). Vale anche per la porta di health.
+- **Conseguenza:** gli errori di lettura delle richieste non compaiono più nei log. La configurazione esterna non deve abbassare questi due livelli. HTTP/2 non è abilitato: se lo si abilita, vanno ricontrollati anche i suoi logger.
+
+### Risposte di Tomcat prima del filtro IP
+
+Tomcat risponde da solo ad alcune richieste prima del filtro IP, anche da un IP non ammesso: `OPTIONS *` riceve `200` con l'header `Allow`, le richieste malformate ricevono `400`. Non viene eseguito codice dell'applicazione. Nella Fase 5 le coprono firewall e proxy.
 
 ### Trappole del realm
 

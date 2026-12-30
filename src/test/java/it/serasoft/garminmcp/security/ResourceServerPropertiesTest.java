@@ -50,7 +50,8 @@ class ResourceServerPropertiesTest {
             "jwk-set-uri,      unset",
             "jwk-set-uri,      http://auth.example.com/certs",
             "jwk-set-uri,      http://203.0.113.10/certs",
-            "jwk-set-uri,      http://[2001:db8::1]/certs" })
+            "jwk-set-uri,      http://[2001:db8::1]/certs",
+            "jwk-set-uri,      http://3405803786/certs" })
     void refusesToStart(String property, String value) {
         runner(property, value).run(context -> assertThat(context).hasFailed()
                 .getFailure().hasStackTraceContaining("app.security." + property));

@@ -17,4 +17,5 @@ build/
 # The templates of the secret files hold placeholders only
 !deploy/config-template/secrets/
 deploy/config-template/secrets/*
-!deploy/config-template/secrets/*.example
+!deploy/config-template/secrets/keycloak.conf.example
+!deploy/config-template/secrets/postgres_password.example

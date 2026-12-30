@@ -207,7 +207,7 @@ spring.ai.mcp.server.modern.max-request-size=1MB
 
 **Files:** Create `deploy/keycloak/realm/garmin-mcp-realm.json`, `deploy/keycloak/garmin-claude-ai.partial.json`, `deploy/dev/compose.yml`, `deploy/config-template/secrets/{keycloak.conf.example,postgres_password.example}`, `src/test/java/it/serasoft/garminmcp/{KeycloakLogin,KeycloakAccessIT}.java`. Modify `pom.xml` (`org.testcontainers:testcontainers` and `testcontainers-junit-jupiter`, test scope; `maven-failsafe-plugin` with the same `GARMIN_MCP_CONFIG_DIR`).
 
-**Starting point:** the working spike in `/tmp/claude-1000/s/033776909287/scratchpad/keycloak-spike/`: `import/garmin-mcp-realm.json`, `claude-ai-client.partial.json`, `compose.yml`, and `tc/src/test/java/spike/RealmTokenTest.java` for the login flow. Copy, then apply these changes:
+**Starting point:** a throwaway spike (not in the repository): `import/garmin-mcp-realm.json`, `claude-ai-client.partial.json`, `compose.yml`, and `tc/src/test/java/spike/RealmTokenTest.java` for the login flow. Copy, then apply these changes:
 - `ssoSessionIdleTimeout` `1800` and `ssoSessionMaxLifespan` `36000`: only offline sessions last 30 days (`2592000`), so an idle browser does not skip MFA for a month.
 - `webAuthnPolicyUserVerificationRequirement`: `required`.
 - `compose.yml` mounts `../keycloak/realm`, and does not publish port 9000.

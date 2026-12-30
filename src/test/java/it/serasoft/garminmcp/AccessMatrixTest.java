@@ -81,6 +81,10 @@ class AccessMatrixTest {
                         idp.header(JWSAlgorithm.RS256).type(JOSEObjectType.JWT).build(), idp.signer(),
                         idp.claims(c -> {
                         }))),
+                row("typ absent", 401, idp -> TestIdentityProvider.sign(
+                        idp.header(JWSAlgorithm.RS256).type(null).build(), idp.signer(),
+                        idp.claims(c -> {
+                        }))),
                 row("scope missing", 403, claims(c -> c.claim("scope", null))),
                 row("scope garmin:readx", 403, claims(c -> c.claim("scope", "garmin:readx"))))
                 .flatMap(row -> row);
