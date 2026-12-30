@@ -55,7 +55,7 @@ class IpFilterReloadTest {
                 Thread.sleep(200);
                 status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
             } while (status == 403 && Instant.now().isBefore(deadline));
-            assertThat(status).isEqualTo(404);
+            assertThat(status).isEqualTo(401);
         }
     }
 }

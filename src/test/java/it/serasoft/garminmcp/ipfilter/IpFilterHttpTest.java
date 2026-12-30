@@ -44,8 +44,8 @@ class IpFilterHttpTest {
     @ParameterizedTest
     @CsvSource({ "X-Forwarded-For, 203.0.113.9", "Forwarded, for=203.0.113.9" })
     void judgesAnAllowedPeerByItsSocketAddress(String header, String value) throws Exception {
-        // 404: past the filter, and nothing is mapped on that path
-        assertThat(get("127.0.0.1", "/other", header, value).statusCode()).isEqualTo(404);
+        // 401: past the filter, and the security chain asks for a token
+        assertThat(get("127.0.0.1", "/other", header, value).statusCode()).isEqualTo(401);
     }
 
     private HttpResponse<String> get(String from, String path, String... headers)

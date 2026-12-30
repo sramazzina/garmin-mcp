@@ -9,11 +9,14 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +37,8 @@ class McpHttpTest {
             "io.modelcontextprotocol/clientInfo":{"name":"test-client","version":"1.0.0"},\
             "io.modelcontextprotocol/clientCapabilities":{}}""";
 
+    private static final TestIdentityProvider IDP = new TestIdentityProvider();
+
     private final HttpClient http = HttpClient.newHttpClient();
 
     private final JsonMapper json = JsonMapper.builder().build();
@@ -43,6 +48,16 @@ class McpHttpTest {
 
     @Value("${server.address}")
     private InetAddress bindAddress;
+
+    @DynamicPropertySource
+    static void identityProvider(DynamicPropertyRegistry registry) {
+        IDP.register(registry);
+    }
+
+    @AfterAll
+    static void stop() {
+        IDP.close();
+    }
 
     @Test
     void serverBindsToLoopbackOnly() {
@@ -118,6 +133,7 @@ class McpHttpTest {
 
     private HttpRequest.Builder request(String body) {
         return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/mcp"))
+                .header("Authorization", "Bearer " + IDP.validToken())
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")
                 .POST(HttpRequest.BodyPublishers.ofString(body));

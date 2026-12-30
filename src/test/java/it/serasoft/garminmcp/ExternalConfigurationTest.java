@@ -39,7 +39,13 @@ class ExternalConfigurationTest {
 
     @Test
     void doesNotStartWithAnInvalidAllowlist() throws IOException {
-        Files.createFile(dir.resolve("application.properties"));
+        // Complete security settings, so that only the allowlist is wrong
+        Files.writeString(dir.resolve("application.properties"), """
+                app.security.resource=https://mcp.example.com/mcp
+                app.security.issuer=https://auth.example.com/realms/garmin-mcp
+                app.security.jwk-set-uri=http://127.0.0.1:1/jwks
+                app.security.allowed-subjects=test-owner
+                """);
         Files.writeString(dir.resolve("ip-allowlist.yml"), "rules:\n  - cidr: 0.0.0.0/0\n    label: everyone\n");
 
         assertThatThrownBy(this::start).hasStackTraceContaining("Invalid allowlist: rule everyone");
